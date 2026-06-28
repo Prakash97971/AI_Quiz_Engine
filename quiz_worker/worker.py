@@ -1,11 +1,31 @@
 import os
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from pymongo import MongoClient
 from bson.objectid import ObjectId
 from confluent_kafka import Consumer
+
+# Simple handler to respond with 200 OK to Render's health checks
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-type", "text/plain")
+        self.end_headers()
+        self.wfile.write(b"Worker is running smoothly!")
+
+def run_dummy_server():
+    port = int(os.environ.get("PORT", 10000))
+    # Pass our custom handler instead of the base one
+    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
+    print(f"Dummy server running on port {port}")
+    server.serve_forever()
+
+# Start the dummy server in a background thread
+threading.Thread(target=run_dummy_server, daemon=True).start()
 
 # 1. Load Environment Variables
 load_dotenv()

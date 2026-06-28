@@ -1,5 +1,4 @@
-confluent-kafka
-pymongo
-python-dotenv
 google-genai
-google-auth-library
+python-dotenv
+pymongo
+confluent-kafka
