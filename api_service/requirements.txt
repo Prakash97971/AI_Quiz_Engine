@@ -1,0 +1,9 @@
+confluent-kafka
+pymongo
+python-dotenv
+google-genai
+google-auth-library
+mongodb
+express
+cors
+dotenv

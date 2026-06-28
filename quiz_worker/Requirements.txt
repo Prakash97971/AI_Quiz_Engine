@@ -1,0 +1,5 @@
+confluent-kafka
+pymongo
+python-dotenv
+google-genai
+google-auth-library
