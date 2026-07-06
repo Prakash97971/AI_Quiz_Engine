@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
 
 function AttemptQuiz({ user }) {
   const { id } = useParams();
@@ -8,9 +9,8 @@ function AttemptQuiz({ user }) {
   const [quiz, setQuiz] = useState(null);
   const [loading, setLoading] = useState(true);
   const [userAnswers, setUserAnswers] = useState({});
-
   useEffect(() => {
-    axios.get(`http://localhost:10000/api/quizzes/${id}`)
+    axios.get(`${API_URL}/api/quizzes/${id}`)
       .then(res => {
         setQuiz(res.data);
         setLoading(false);
@@ -49,7 +49,7 @@ function AttemptQuiz({ user }) {
     const score = Math.round((correctCount / questionList.length) * 100);
 
     try {
-      await axios.post('http://localhost:10000/api/quizzes/submit', {
+      await axios.post(`${API_URL}/api/quizzes/submit`, {
         quizId: id,
         email: user.email,
         userName: user.name,

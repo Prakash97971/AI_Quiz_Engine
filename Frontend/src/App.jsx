@@ -20,7 +20,10 @@ function App() {
 
   const handleLoginSuccess = async (credentialResponse) => {
     try {
-      const res = await axios.post('http://localhost:10000/api/auth/google', {
+      // Use the environment variable, with a fallback to localhost for local testing
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
+      
+      const res = await axios.post(`${API_URL}/api/auth/google`, {
         token: credentialResponse.credential,
       });
       

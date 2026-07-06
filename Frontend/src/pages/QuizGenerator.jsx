@@ -14,9 +14,9 @@ function QuizGenerator({ user }) {
     }
 
     setStatusMessage('Checking database and submitting request...');
-
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
     try {
-      const response = await axios.post('http://localhost:10000/api/quizzes', {
+      const response = await axios.post(`${API_URL}/api/quizzes`, {
         topic: topic,
         // Send specified number, or leave empty so backend defaults to 10
         numQuestions: numQuestions ? parseInt(numQuestions) : undefined

@@ -9,8 +9,9 @@ function Leaderboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
     // Fetch the quiz document which contains the submissions
-    axios.get(`http://localhost:10000/api/quizzes/${id}`)
+    axios.get(`${API_URL}/api/quizzes/${id}`)
       .then(res => {
         // Access submissions directly from res.data as per the backend structure
         const submissions = res.data.submissions || []; 
