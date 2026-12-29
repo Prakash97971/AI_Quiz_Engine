@@ -46,7 +46,7 @@ function QuizGenerator({ user }) {
       
       <form onSubmit={handleGenerate} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', color: '#555' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500', color: '#555'}}>
             Topic Name:
           </label>
           <input 

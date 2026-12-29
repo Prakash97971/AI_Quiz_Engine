@@ -23,6 +23,7 @@ function Leaderboard() {
           topic: res.data.topic || "Quiz",
           scores: sortedScores
         });
+        
         setLoading(false);
       })
       .catch(err => {

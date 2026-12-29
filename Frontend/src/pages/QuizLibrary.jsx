@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom'; 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
+
 // Receive 'user' as a prop from App.jsx
 function QuizLibrary({ user }) {
   const [quizzes, setQuizzes] = useState([]);
@@ -23,30 +24,27 @@ function QuizLibrary({ user }) {
 
   // 2. Automatic Polling for "Pending" Quizzes
   useEffect(() => {
-    // Check if there are any quizzes still processing
     const hasPending = quizzes.some(q => q.status === 'pending');
     let interval;
+    let pollCount = 0; // Track how many times we've asked
 
     if (hasPending) {
-      // If there are pending quizzes, ping the server every 3 seconds
       interval = setInterval(() => {
+        pollCount++;
+        
         axios.get(`${API_URL}/api/quizzes/all`)
-          .then(res => {
-            setQuizzes(res.data);
-          })
-          .catch(err => {
-            console.error("Polling error:", err);
-          });
-      }, 3000); // 3000 milliseconds = 3 seconds
+          .then(res => setQuizzes(res.data))
+          .catch(err => console.error("Polling error:", err));
+
+        // If it takes longer than ~1 minute (20 polls), stop asking to save resources
+        if (pollCount >= 20) {
+           clearInterval(interval);
+           console.log("Polling timed out. Please refresh the page manually.");
+        }
+      }, 3000);
     }
 
-    // Cleanup function to stop polling when the component unmounts 
-    // or when there are no more pending quizzes
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
+    return () => clearInterval(interval);
   }, [quizzes]);
 
   if (loading) {

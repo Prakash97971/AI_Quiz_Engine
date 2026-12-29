@@ -7,3 +7,6 @@ mongodb
 express
 cors
 dotenv
+redis
+express-rate-limit
+rate-limit-redis

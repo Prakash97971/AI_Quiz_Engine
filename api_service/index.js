@@ -1,4 +1,5 @@
 const express = require('express');
+// import express from express 
 const cors = require('cors');
 require('dotenv').config();
 const { connectToServer, getDb } = require('./db');
@@ -11,8 +12,15 @@ const { ObjectId } = require('mongodb');
 const app = express();
 const PORT = process.env.PORT || 10000;
 
+const { redisClient, connectToRedis } = require('./redis');
+const rateLimit = require('express-rate-limit');
+const { RedisStore } = require('rate-limit-redis');
+
 app.use(cors());
 app.use(express.json());
+
+
+let quizLimiter;
 
 // 1. Google Login Route
 app.post('/api/auth/google', async (req, res) => {
@@ -102,17 +110,35 @@ app.get('/api/quizzes/:id', async (req, res) => {
 });
 
 // 5. Generate Quiz Route
-app.post('/api/quizzes', async (req, res) => {
+app.post('/api/quizzes', (req, res, next) => quizLimiter(req, res, next), async (req, res) => {
     try {
         const db = getDb();
         const topic = req.body.topic.toLowerCase().trim();
         const numQuestions = req.body.numQuestions || 10;
 
+        // 1. CHECK CACHE FIRST (O(1) Lookup)
+        const cacheKey = `quiz:${topic}:${numQuestions}`;
+        const cachedQuizId = await redisClient.get(cacheKey);
+
+        if (cachedQuizId) {
+            console.log(`Cache Hit for topic: ${topic}`);
+            // MUST have 'return' here to stop function execution!
+            return res.json({ 
+                message: "Retrieved from cache!", 
+                quiz_id: cachedQuizId, 
+                status: "completed" 
+            });
+        }
+
+        // 2. CHECK MONGODB (Fallback)
         const existingQuiz = await db.collection('quizzes').findOne({ topic: topic });
         if (existingQuiz) {
+            // Populate cache for the next time
+            await redisClient.setEx(cacheKey, 86400, existingQuiz._id.toString());
             return res.json({ message: "Quiz already exists!", quiz_id: existingQuiz._id, status: "completed" });
         }
 
+        // 3. GENERATE NEW QUIZ
         const quizId = new ObjectId();
         
         await db.collection('quizzes').insertOne({
@@ -123,8 +149,12 @@ app.post('/api/quizzes', async (req, res) => {
             createdAt: new Date()
         });
 
+        // Send to Kafka for async AI processing
         await sendQuizRequest({ quiz_id: quizId.toString(), topic: topic, num_questions: numQuestions });
         
+        // Populate cache so duplicate requests instantly get this ID
+        await redisClient.setEx(cacheKey, 86400, quizId.toString());
+
         res.json({ quiz_id: quizId, status: "pending" });
     } catch (error) {
         console.error("Error creating quiz:", error);
@@ -133,8 +163,31 @@ app.post('/api/quizzes', async (req, res) => {
 });
 
 // Start Server
-app.listen(PORT, async () => {
-    console.log(`Server is booting up on port ${PORT}...`);
-    await connectToServer();
-    await connectKafkaProducer(); 
-});
+const startServer = async () => {
+    try {
+        console.log("Booting up connections...");
+        
+        await connectToServer(); 
+        await connectKafkaProducer(); 
+        await connectToRedis(); 
+
+        // NOW we initialize the limiter, because Redis is fully awake!
+        quizLimiter = rateLimit({
+            store: new RedisStore({
+                sendCommand: (...args) => redisClient.sendCommand(args),
+            }),
+            windowMs: 5 * 60 * 1000, // 5 minutes
+            max: 5, 
+            message: { error: "You are generating quizzes too fast! Please wait 5 minutes." }
+        });
+
+        // Start listening ONLY after connections and limiters are established
+        app.listen(PORT, () => {
+            console.log(`Server is running and fully connected on port ${PORT}!`);
+        });
+    } catch (error) {
+        console.error("Failed to boot server:", error);
+    }
+};
+
+startServer();

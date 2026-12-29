@@ -25,12 +25,24 @@ const connectKafkaProducer = async () => {
     }
 };
 
-const sendQuizRequest = async (quizId, topic) => {
-    await producer.send({
-        topic: 'generation_requests',
-        messages: [{ value: JSON.stringify({ quiz_id: quizId, topic: topic }) }],
-    });
-    console.log(`Message pushed to Kafka for quiz: ${quizId}`);
+// 1. Destructure the exact object properties you are passing from index.js
+const sendQuizRequest = async ({ quiz_id, topic, num_questions }) => {
+    try {
+        await producer.send({
+            topic: 'generation_requests',
+            messages: [{ 
+                // 2. Pass all properties into the JSON payload
+                value: JSON.stringify({ 
+                    quiz_id: quiz_id, 
+                    topic: topic,
+                    num_questions: num_questions 
+                }) 
+            }],
+        });
+        // 3. Log the clean string
+        console.log(`Message pushed to Kafka for quiz: ${quiz_id}`);
+    } catch (error) {
+        console.error(`Failed to push message to Kafka for quiz ${quiz_id}:`, error);
+    }
 };
-
 module.exports = { connectKafkaProducer, sendQuizRequest };
